@@ -1,5 +1,7 @@
 # TimeTabler — Hệ thống Xếp Thời Khóa Biểu Học Kỳ
 
+> **🌐 Truy cập trực tuyến (Live Demo):** **[https://timetable-vju.vercel.app](https://timetable-vju.vercel.app)** *(Full-stack React PWA + FastAPI Serverless trên Vercel — bấm **Nạp dữ liệu mẫu (18 lớp)** để dùng thử ngay!)*
+
 **TimeTabler** là hệ thống xếp thời khóa biểu tự động cho bậc đại học, kết hợp giao diện web trực quan (React + TypeScript) với lõi tối ưu hóa tổ hợp (Python + FastAPI). Hệ thống hỗ trợ dữ liệu thực tế quy mô lớn (bộ dữ liệu VJU gồm **368 lớp học phần, 55 phòng học, 42 ca/tuần**).
 
 ## Tính năng chính (F1 – F5) & Phần mở rộng
