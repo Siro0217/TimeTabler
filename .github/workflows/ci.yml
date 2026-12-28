@@ -1,0 +1,113 @@
+name: TimeTabler CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  core-python:
+    name: Core Algorithms (pytest + coverage >= 85% + mypy)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Install Python dependencies
+        run: uv sync --dev
+
+      - name: Run unit & property tests with branch coverage (>= 85%)
+        run: |
+          uv run pytest \
+            --cov=timetabler_core \
+            --cov-branch \
+            --cov-report=term-missing \
+            --cov-fail-under=85
+
+      - name: Run static type checking (mypy)
+        run: uv run mypy timetabler_core
+
+  backend-api:
+    name: Backend API (FastAPI check)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Install backend & core dependencies
+        run: |
+          uv sync
+          uv pip install -e ../core
+
+      - name: Verify FastAPI app imports cleanly
+        run: uv run python -c "from app.main import app; assert app.title"
+
+  frontend-web:
+    name: Frontend PWA (TypeScript + Vite build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Production build (PWA)
+        run: npm run build
+
+  lean4-proofs:
+    name: Formal Verification (Lean 4 - no sorry)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: proofs
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan (Lean 4 toolchain manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Fetch Mathlib cache & build proofs
+        run: |
+          lake exe cache get || true
+          lake build
+
+      - name: Ensure no 'sorry' remains in proofs
+        run: |
+          if grep -rn "\bsorry\b" TimeTabler/; then
+            echo "ERROR: Found 'sorry' in Lean 4 proof files!"
+            exit 1
+          fi
