@@ -20,6 +20,8 @@ def load_itc2007_ctt(filepath: str | Path) -> TimetableInstance:
         line = line.strip()
         if not line:
             continue
+        if line.startswith("END"):
+            break
         if line.startswith("Days:"):
             days = int(line.split(":")[1].strip())
         elif line.startswith("Periods_per_day:"):

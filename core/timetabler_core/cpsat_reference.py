@@ -19,7 +19,7 @@ def solve_with_cpsat(
                 continue
             for r in inst.rooms:
                 if c.size <= r.capacity:
-                    x[c.id, s, r.id] = model.NewBoolVar(f"x_{c.id}_{s}_{r.id}")
+                    x[c.id, s, r.id] = model.new_bool_var(f"x_{c.id}_{s}_{r.id}")
 
     for c in inst.courses:
         vars_c = [
@@ -28,13 +28,21 @@ def solve_with_cpsat(
             for r in inst.rooms
             if (c.id, s, r.id) in x
         ]
-        model.AddExactlyOne(vars_c)
+        if not vars_c:
+            return {
+                "status": "INFEASIBLE",
+                "UB": float("inf"),
+                "LB": float("inf"),
+                "gap": float("inf"),
+                "wall_time": 0.0,
+            }
+        model.add_exactly_one(vars_c)
 
     for s in range(inst.num_slots):
         for r in inst.rooms:
             vars_sr = [x[c.id, s, r.id] for c in inst.courses if (c.id, s, r.id) in x]
             if vars_sr:
-                model.AddAtMostOne(vars_sr)
+                model.add_at_most_one(vars_sr)
 
     # Bất đẳng thức clique tự nhiên theo giảng viên và nhóm sinh viên
     by_entity: Dict[tuple[str, str], List[str]] = defaultdict(list)
@@ -52,27 +60,28 @@ def solve_with_cpsat(
                 if (cid, s, r.id) in x
             ]
             if vars_es:
-                model.AddAtMostOne(vars_es)
+                model.add_at_most_one(vars_es)
 
     # Hàm mục tiêu mềm mẫu: hạn chế ca cuối ngày
     penalties = []
     for (cid, s, rid), var in x.items():
         if s % inst.slots_per_day == inst.slots_per_day - 1:
             penalties.append(2 * var)
-    model.Minimize(sum(penalties))
+    if penalties:
+        model.minimize(cp_model.LinearExpr.sum(penalties))
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = float(time_limit_sec)
-    status = solver.Solve(model)
+    status = solver.solve(model)
 
-    ub = solver.ObjectiveValue() if status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else float("inf")
-    lb = solver.BestObjectiveBound()
+    ub = solver.objective_value if status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else float("inf")
+    lb = solver.best_objective_bound
     gap = (ub - lb) / max(1e-9, abs(lb)) if ub != float("inf") else float("inf")
 
     return {
-        "status": solver.StatusName(status),
+        "status": solver.status_name(status),
         "UB": ub,
         "LB": lb,
         "gap": gap,
-        "wall_time": solver.WallTime(),
+        "wall_time": solver.wall_time,
     }
