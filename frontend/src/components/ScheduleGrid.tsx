@@ -48,7 +48,16 @@ export const ScheduleGrid: React.FC<Props> = ({
         : rooms.find((r) => !occupiedRooms.has(r.id) && r.capacity >= courseSize)?.id ?? currentRoom;
 
     const t0 = performance.now();
-    const res = await checkMoveConflict(schedule, draggedCourse, targetSlot, candidateRoom);
+    const res = await checkMoveConflict(
+      schedule,
+      draggedCourse,
+      targetSlot,
+      candidateRoom,
+      courses,
+      rooms,
+      days * slotsPerDay,
+      slotsPerDay
+    );
     const dt = (performance.now() - t0).toFixed(1);
 
     if (!res.valid) {

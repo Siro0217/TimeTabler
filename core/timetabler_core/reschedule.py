@@ -38,6 +38,21 @@ def local_reschedule(
                 continue
             if any(other in inst.adj[cid] for other in slot_courses[target_s]):
                 continue
+            # Ưu tiên gán vào phòng trống đủ sức chứa để chỉ đổi đúng 1 lớp
+            occupied_rooms = {new_schedule[other][1] for other in slot_courses[target_s]}
+            free_rooms = [
+                r
+                for r in inst.rooms
+                if r.id not in occupied_rooms and r.capacity >= inst.course_map[cid].size
+            ]
+            if free_rooms:
+                best_room = min(free_rooms, key=lambda r: r.capacity)
+                slot_courses[target_s].append(cid)
+                new_schedule[cid] = (target_s, best_room.id)
+                if cid not in changed:
+                    changed.append(cid)
+                moved = True
+                break
             rooms = assign_rooms_for_slot(inst, slot_courses[target_s] + [cid])
             if rooms is not None:
                 slot_courses[target_s].append(cid)

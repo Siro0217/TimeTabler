@@ -2,7 +2,9 @@
 
 **TimeTabler** là hệ thống xếp thời khóa biểu tự động cho bậc đại học, kết hợp giao diện web trực quan (React + TypeScript) với lõi tối ưu hóa tổ hợp (Python + FastAPI). Hệ thống hỗ trợ dữ liệu thực tế quy mô lớn (bộ dữ liệu VJU gồm **368 lớp học phần, 55 phòng học, 42 ca/tuần**).
 
-## Tính năng chính (F1 – F5)
+## Tính năng chính (F1 – F5) & Phần mở rộng
+
+* **Nạp dữ liệu mẫu 1 chạm:** Bấm **Nạp dữ liệu mẫu (18 lớp)** trên thanh công cụ để trải nghiệm ngay toàn bộ tính năng mà không cần chuẩn bị file Excel.
 
 * **F1 — Nhập & Quản lý dữ liệu:**
   * Nhập dữ liệu từ Excel (`.xlsx`) hỗ trợ đồng thời **2 định dạng**: tệp mẫu chuẩn 2 sheet (`Courses`, `Rooms`) và tệp dữ liệu tổng hợp VJU (`Du_lieu_Lop_hoc_phan`, `Tap_Phong_P`, `Tập nhóm SV K(l)`, `Nguyện vọng GV`).
@@ -22,6 +24,11 @@
   * **iCalendar (`.ics`):** Nhập trực tiếp vào Google Calendar, Outlook, Apple Calendar.
   * **Excel (`.xlsx`):** Xuất tệp báo cáo chuyên nghiệp gồm 3 sheet (`Lich_Tuan`, `Danh_Sach_Lop`, `Thong_Ke`) kèm biểu đồ cột và định dạng in khổ ngang.
   * **PDF:** Bản in khổ A4 ngang sắc nét, loại bỏ các thành phần thừa của giao diện web và giữ nguyên mã màu phân loại phòng/ca.
+
+* **Phần mở rộng (Branch-and-Price & Bền vững công bằng):**
+  * **Sinh cột & Nhánh–giá (`extensions.py`):** giải nới lỏng LP Set Covering trên mẫu ca khả thi thỏa Hall (OR-Tools GLOP), phân nhánh Ryan–Foster, kèm cận dưới sức chứa chuồng bồ câu (chứng nhận `comp01` vô nghiệm ngay từ cận `32 > 30` ca) và API `POST /api/schedule/bounds`.
+  * **Xếp lịch bền vững & đa mục tiêu công bằng:** tối ưu đồng thời tổng phạt mềm, phạt cực đại trên mỗi giảng viên (`max_g Π_g`), chỉ số công bằng **Jain**, và kỳ vọng số thay đổi `E[Δ]` khi giảng viên vắng đột xuất qua nút **Xếp lịch Bền vững & Sinh cột (Mở rộng)** (`POST /api/schedule/solve-robust`).
+  * **Cải tiến F4 giữ phòng:** ưu tiên xếp vào phòng trống nhỏ nhất đủ sức chứa ở ca đích để chỉ đổi đúng 1 lớp khi có thể.
 
 ## Kiến trúc thư mục
 
@@ -93,6 +100,54 @@ npm run dev
 ```
 
 Truy cập ứng dụng tại: `http://localhost:5173`
+
+## Hướng dẫn Host / Triển khai Web trực tuyến
+
+Kho mã nguồn đã được cấu hình sẵn để chạy full-stack (Frontend PWA + FastAPI Backend serverless không trạng thái) trên Vercel, Cloudflare Pages hoặc Docker Compose.
+
+### Cách 1: Triển khai lên Vercel (Khuyến nghị — chạy đủ cả Frontend + Backend trên cùng tên miền)
+
+Repository đã tích hợp sẵn `vercel.json`, `api/index.py` và `requirements.txt`.
+
+1. **Qua giao diện Web Vercel (1-click Import):**
+   * Truy cập https://vercel.com/new và đăng nhập bằng GitHub.
+   * Chọn repository `Siro0217/TimeTabler`.
+   * Đặt **Project Name** bắt đầu bằng `timetable` (ví dụ `timetable` hoặc `timetable-vju`) để nhận URL dạng `https://timetable.vercel.app` hoặc `https://timetable-vju.vercel.app`.
+   * Giữ nguyên Framework Preset (**Other**) vì `vercel.json` đã cấu hình sẵn `buildCommand` (`frontend/dist`) và rewrite `/api/*` → `/api/index.py`.
+   * Bấm **Deploy**.
+2. **Qua dòng lệnh CLI:**
+   ```bash
+   npx vercel login
+   npx vercel --prod --name timetable
+   ```
+   *(Nếu tên `timetable` đã được dùng toàn cầu, Vercel sẽ cấp URL dạng `https://timetable-<scope>.vercel.app` hoặc bạn đặt tên `timetable-vju`.)*
+
+### Cách 2: Triển khai Frontend lên Cloudflare Pages
+
+```bash
+cd frontend
+npm install
+# Đặt VITE_API_URL trỏ tới URL backend FastAPI đã triển khai (ví dụ Render/Railway/Vercel)
+$env:VITE_API_URL="https://timetable-api.example.com"
+npm run build
+npx wrangler login
+npx wrangler pages deploy dist --project-name=timetable
+```
+
+Sau khi deploy, ứng dụng có URL dạng `https://timetable.pages.dev` (hoặc `https://timetable-<hash>.pages.dev`). Để phơi bày backend cục bộ nhanh khi thuyết trình, có thể chạy:
+
+```bash
+cloudflared tunnel --url http://localhost:8000
+```
+
+### Cách 3: Triển khai bằng Docker Compose
+
+```bash
+docker compose up --build -d
+```
+
+* Giao diện Web: `http://localhost:5173`
+* Backend API / Swagger Docs: `http://localhost:8000/docs`
 
 ## Ghi chú khi xuất PDF
 

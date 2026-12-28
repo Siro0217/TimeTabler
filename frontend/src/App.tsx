@@ -4,17 +4,48 @@ import {
   CourseIn,
   RoomIn,
   ScheduleMap,
+  ExtensionMetrics,
   solveSchedule,
+  solveRobustSchedule,
   rescheduleLecturer,
   exportIcalFile,
   importExcelFile,
   downloadExcelTemplate,
   exportExcelSchedule,
-  exportPdfSchedule, 
+  exportPdfSchedule,
 } from "./api/client";
-const INITIAL_COURSES: CourseIn[] = [];
 
+const INITIAL_COURSES: CourseIn[] = [];
 const INITIAL_ROOMS: RoomIn[] = [];
+
+const SAMPLE_COURSES: CourseIn[] = [
+  { id: "CS101", lecturer: "GV_An", size: 45, groups: ["K68-CNTT"] },
+  { id: "CS102", lecturer: "GV_An", size: 40, groups: ["K68-KHMT"] },
+  { id: "CS103", lecturer: "GV_An", size: 35, groups: ["K69-CNTT"] },
+  { id: "CS104", lecturer: "GV_An", size: 50, groups: ["K69-KHMT"] },
+  { id: "MA101", lecturer: "GV_Binh", size: 60, groups: ["K68-CNTT", "K68-KHMT"] },
+  { id: "MA102", lecturer: "GV_Binh", size: 55, groups: ["K69-CNTT"] },
+  { id: "MA103", lecturer: "GV_Binh", size: 30, groups: ["K69-AI"] },
+  { id: "PH101", lecturer: "GV_Chi", size: 42, groups: ["K68-CNTT"] },
+  { id: "PH102", lecturer: "GV_Chi", size: 38, groups: ["K69-CNTT", "K69-AI"] },
+  { id: "EN101", lecturer: "GV_Dung", size: 30, groups: ["K68-KHMT"] },
+  { id: "EN102", lecturer: "GV_Dung", size: 28, groups: ["K69-KHMT"] },
+  { id: "AI201", lecturer: "GV_Giang", size: 48, groups: ["K68-AI", "K68-KHMT"] },
+  { id: "AI202", lecturer: "GV_Giang", size: 36, groups: ["K69-AI"] },
+  { id: "AI203", lecturer: "GV_Giang", size: 44, groups: ["K68-CNTT"] },
+  { id: "SE201", lecturer: "GV_Hoa", size: 52, groups: ["K68-CNTT"] },
+  { id: "SE202", lecturer: "GV_Hoa", size: 34, groups: ["K69-CNTT"] },
+  { id: "DB201", lecturer: "GV_Khanh", size: 46, groups: ["K68-KHMT"] },
+  { id: "DB202", lecturer: "GV_Khanh", size: 40, groups: ["K69-AI"] },
+];
+
+const SAMPLE_ROOMS: RoomIn[] = [
+  { id: "P301", capacity: 70 },
+  { id: "P302", capacity: 60 },
+  { id: "P303", capacity: 50 },
+  { id: "P304", capacity: 45 },
+  { id: "P305", capacity: 35 },
+];
 
 const DAY_LABELS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
 
@@ -23,6 +54,9 @@ export default function App() {
   const [rooms, setRooms] = useState<RoomIn[]>(INITIAL_ROOMS);
   const [schedule, setSchedule] = useState<ScheduleMap>({});
   const [penalty, setPenalty] = useState<number | null>(null);
+  const [extMetrics, setExtMetrics] = useState<ExtensionMetrics | null>(null);
+  const [cgLpBound, setCgLpBound] = useState<number | null>(null);
+  const [numColumns, setNumColumns] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string>("");
   const [showDataPanel, setShowDataPanel] = useState(false);
@@ -89,6 +123,18 @@ export default function App() {
     setNewRoom({ id: "", capacity: 50 });
   };
 
+  const handleLoadSample = () => {
+    setCourses(SAMPLE_COURSES);
+    setRooms(SAMPLE_ROOMS);
+    setSchedule({});
+    setPenalty(null);
+    setExtMetrics(null);
+    setCgLpBound(null);
+    setNumColumns(null);
+    setBusyLecturer(SAMPLE_COURSES[0].lecturer);
+    setMessage(`Đã nạp dữ liệu mẫu: ${SAMPLE_COURSES.length} lớp học phần, ${SAMPLE_ROOMS.length} phòng học.`);
+  };
+
   const handleSolve = async () => {
     setLoading(true);
     setMessage("");
@@ -102,9 +148,40 @@ export default function App() {
       });
       setSchedule(res.schedule);
       setPenalty(res.soft_penalty);
+      setExtMetrics(res.metrics ?? null);
+      setCgLpBound(null);
+      setNumColumns(null);
       setMessage(`Xếp lịch thành công (${Object.keys(res.schedule).length} lớp). Điểm phạt mềm: ${res.soft_penalty}`);
     } catch (err) {
       setMessage(`Lỗi: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSolveRobust = async () => {
+    setLoading(true);
+    setMessage("");
+    try {
+      const res = await solveRobustSchedule({
+        courses,
+        rooms,
+        num_slots: days * slotsPerDay,
+        slots_per_day: slotsPerDay,
+        sa_iterations: 1500,
+      });
+      setSchedule(res.schedule);
+      setPenalty(res.soft_penalty);
+      setExtMetrics(res.metrics ?? null);
+      setCgLpBound(res.cg_lp_bound ?? null);
+      setNumColumns(res.num_columns ?? null);
+      setMessage(
+        `Xếp lịch Bền vững & Sinh cột thành công (${Object.keys(res.schedule).length} lớp). ` +
+          `Phạt mềm: ${res.soft_penalty}, Max phạt/GV: ${res.metrics?.max_lecturer_penalty ?? "-"}, ` +
+          `E[Δ]: ${res.metrics?.expected_disruption ?? "-"}, Cận LP Sinh cột: ${res.cg_lp_bound ?? "-"}`
+      );
+    } catch (err) {
+      setMessage(`Lỗi mở rộng: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setLoading(false);
     }
@@ -114,7 +191,15 @@ export default function App() {
     try {
       const busySlot = busyDay * slotsPerDay + busyPeriod;
       const t0 = performance.now();
-      const res = await rescheduleLecturer(schedule, busyLecturer, busySlot);
+      const res = await rescheduleLecturer(
+        schedule,
+        busyLecturer,
+        busySlot,
+        courses,
+        rooms,
+        days * slotsPerDay,
+        slotsPerDay
+      );
       const dt = (performance.now() - t0).toFixed(1);
       setSchedule(res.schedule);
       setMessage(
@@ -129,9 +214,10 @@ export default function App() {
   const handleClearSchedule = () => {
     setSchedule({});
     setPenalty(null);
+    setExtMetrics(null);
+    setCgLpBound(null);
+    setNumColumns(null);
     setMessage("Đã xóa toàn bộ thời khóa biểu.");
-    // Nếu muốn xóa luôn cả danh sách lớp học phần đã nạp, bỏ dấu // ở dòng dưới:
-    // setCourses([]);
   };
   return (
     <main
@@ -198,6 +284,21 @@ export default function App() {
         </button>
 
         <button
+          onClick={handleLoadSample}
+          style={{
+            padding: "8px 14px",
+            background: "#4f46e5",
+            color: "#fff",
+            border: "none",
+            borderRadius: 6,
+            cursor: "pointer",
+            fontWeight: 600,
+          }}
+        >
+          Nạp dữ liệu mẫu (18 lớp)
+        </button>
+
+        <button
           onClick={handleSolve}
           disabled={loading}
           style={{
@@ -211,6 +312,22 @@ export default function App() {
           }}
         >
           {loading ? "Đang xếp lịch..." : "Xếp lịch tự động (F2)"}
+        </button>
+
+        <button
+          onClick={handleSolveRobust}
+          disabled={loading || courses.length === 0}
+          style={{
+            padding: "8px 14px",
+            background: "#7c3aed",
+            color: "#fff",
+            border: "none",
+            borderRadius: 6,
+            cursor: "pointer",
+            fontWeight: 600,
+          }}
+        >
+          Xếp lịch Bền vững &amp; Sinh cột (Mở rộng)
         </button>
 
         <button
@@ -438,6 +555,42 @@ export default function App() {
               ))}
             </div>
           </div>
+        </div>
+      )}
+
+      {extMetrics && (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+            gap: 10,
+            marginBottom: 16,
+          }}
+        >
+          {[
+            { label: "Phạt mềm tổng", value: String(extMetrics.total_soft_penalty), color: "#0284c7" },
+            { label: "Max phạt / GV (Công bằng)", value: String(extMetrics.max_lecturer_penalty), color: "#7c3aed" },
+            { label: "Chỉ số Jain fairness", value: String(extMetrics.jain_fairness), color: "#0f766e" },
+            { label: "Kỳ vọng xáo trộn E[Δ]", value: String(extMetrics.expected_disruption), color: "#b45309" },
+            { label: "Lớp mong manh (0 dự phòng)", value: String(extMetrics.fragile_courses), color: "#dc2626" },
+            ...(cgLpBound !== null
+              ? [{ label: `Cận LP Sinh cột (${numColumns ?? 0} cột)`, value: String(cgLpBound), color: "#1d4ed8" }]
+              : []),
+          ].map((card) => (
+            <div
+              key={card.label}
+              style={{
+                background: "#fff",
+                border: "1px solid #cbd5e1",
+                borderLeft: `4px solid ${card.color}`,
+                borderRadius: 8,
+                padding: "10px 12px",
+              }}
+            >
+              <div style={{ fontSize: 12, color: "#475569" }}>{card.label}</div>
+              <div style={{ fontSize: 20, fontWeight: 700, color: card.color, marginTop: 2 }}>{card.value}</div>
+            </div>
+          ))}
         </div>
       )}
 

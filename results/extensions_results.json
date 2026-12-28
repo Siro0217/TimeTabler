@@ -1,0 +1,201 @@
+{
+  "bounds": [
+    {
+      "instance": "comp01",
+      "n_lectures": 160,
+      "n_rooms": 6,
+      "num_slots": 30,
+      "lp_assign_bound": 2.0,
+      "clique_bound": 24,
+      "capacity_lb": 32,
+      "cg_lp_bound": 32.0,
+      "raw_cg_lp": 56.0,
+      "certified_lp": false,
+      "dsatur_ub": 24,
+      "num_columns": 189,
+      "certifies_infeasible": true,
+      "elapsed_s": 0.5296
+    },
+    {
+      "instance": "comp02",
+      "n_lectures": 283,
+      "n_rooms": 16,
+      "num_slots": 25,
+      "lp_assign_bound": 2.0,
+      "clique_bound": 22,
+      "capacity_lb": 18,
+      "cg_lp_bound": 22.0,
+      "raw_cg_lp": 35.0,
+      "certified_lp": false,
+      "dsatur_ub": 23,
+      "num_columns": 311,
+      "certifies_infeasible": false,
+      "elapsed_s": 0.529
+    },
+    {
+      "instance": "comp05",
+      "n_lectures": 152,
+      "n_rooms": 9,
+      "num_slots": 36,
+      "lp_assign_bound": 2.0,
+      "clique_bound": 24,
+      "capacity_lb": 29,
+      "cg_lp_bound": 29.0,
+      "raw_cg_lp": 41.0,
+      "certified_lp": false,
+      "dsatur_ub": 24,
+      "num_columns": 181,
+      "certifies_infeasible": false,
+      "elapsed_s": 0.5179
+    },
+    {
+      "instance": "comp11",
+      "n_lectures": 162,
+      "n_rooms": 5,
+      "num_slots": 45,
+      "lp_assign_bound": 2.0,
+      "clique_bound": 28,
+      "capacity_lb": 40,
+      "cg_lp_bound": 40.0,
+      "raw_cg_lp": 85.0,
+      "certified_lp": false,
+      "dsatur_ub": 28,
+      "num_columns": 191,
+      "certifies_infeasible": false,
+      "elapsed_s": 0.521
+    },
+    {
+      "instance": "comp18",
+      "n_lectures": 138,
+      "n_rooms": 9,
+      "num_slots": 36,
+      "lp_assign_bound": 2.0,
+      "clique_bound": 14,
+      "capacity_lb": 16,
+      "cg_lp_bound": 16.0,
+      "raw_cg_lp": 27.0,
+      "certified_lp": false,
+      "dsatur_ub": 14,
+      "num_columns": 158,
+      "certifies_infeasible": false,
+      "elapsed_s": 0.5059
+    },
+    {
+      "instance": "synthetic_368",
+      "n_lectures": 368,
+      "n_rooms": 55,
+      "num_slots": 42,
+      "lp_assign_bound": 2.0,
+      "clique_bound": 14,
+      "capacity_lb": 8,
+      "cg_lp_bound": 14.0,
+      "raw_cg_lp": 14.0,
+      "certified_lp": false,
+      "dsatur_ub": 14,
+      "num_columns": 384,
+      "certifies_infeasible": false,
+      "elapsed_s": 0.0687
+    }
+  ],
+  "robust_fair": [
+    {
+      "instance": "comp02",
+      "sa_standard": {
+        "total_soft_penalty": 86,
+        "max_lecturer_penalty": 6,
+        "min_lecturer_penalty": 0,
+        "penalty_spread": 6,
+        "penalty_std": 1.492,
+        "expected_disruption": 33.175,
+        "fragile_courses": 46,
+        "jain_fairness": 0.7829,
+        "time_s": 0.053
+      },
+      "sa_robust_fair": {
+        "total_soft_penalty": 90,
+        "max_lecturer_penalty": 4,
+        "min_lecturer_penalty": 0,
+        "penalty_spread": 4,
+        "penalty_std": 1.3623,
+        "expected_disruption": 28.25,
+        "fragile_courses": 27,
+        "jain_fairness": 0.7687,
+        "composite_objective": 164.45,
+        "time_s": 1.8994
+      },
+      "f4_improved": {
+        "n_events": 20,
+        "n_success": 20,
+        "changed_mean": 3.05,
+        "changed_max": 10,
+        "time_mean_ms": 0.0546
+      }
+    },
+    {
+      "instance": "comp03",
+      "sa_standard": {
+        "total_soft_penalty": 74,
+        "max_lecturer_penalty": 8,
+        "min_lecturer_penalty": 0,
+        "penalty_spread": 8,
+        "penalty_std": 1.5178,
+        "expected_disruption": 23.175,
+        "fragile_courses": 27,
+        "jain_fairness": 0.7821,
+        "time_s": 0.0273
+      },
+      "sa_robust_fair": {
+        "total_soft_penalty": 84,
+        "max_lecturer_penalty": 4,
+        "min_lecturer_penalty": 0,
+        "penalty_spread": 4,
+        "penalty_std": 1.2931,
+        "expected_disruption": 22.25,
+        "fragile_courses": 17,
+        "jain_fairness": 0.7518,
+        "composite_objective": 146.675,
+        "time_s": 1.9842
+      },
+      "f4_improved": {
+        "n_events": 20,
+        "n_success": 19,
+        "changed_mean": 5.21,
+        "changed_max": 14,
+        "time_mean_ms": 0.0625
+      }
+    },
+    {
+      "instance": "synthetic_368",
+      "sa_standard": {
+        "total_soft_penalty": 82,
+        "max_lecturer_penalty": 4,
+        "min_lecturer_penalty": 0,
+        "penalty_spread": 4,
+        "penalty_std": 1.0956,
+        "expected_disruption": 19.475,
+        "fragile_courses": 0,
+        "jain_fairness": 0.8581,
+        "time_s": 0.0529
+      },
+      "sa_robust_fair": {
+        "total_soft_penalty": 72,
+        "max_lecturer_penalty": 4,
+        "min_lecturer_penalty": 0,
+        "penalty_spread": 4,
+        "penalty_std": 1.0355,
+        "expected_disruption": 19.35,
+        "fragile_courses": 0,
+        "jain_fairness": 0.8736,
+        "composite_objective": 137.9,
+        "time_s": 2.0898
+      },
+      "f4_improved": {
+        "n_events": 20,
+        "n_success": 20,
+        "changed_mean": 2.35,
+        "changed_max": 8,
+        "time_mean_ms": 0.0387
+      }
+    }
+  ]
+}

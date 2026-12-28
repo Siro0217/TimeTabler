@@ -15,12 +15,22 @@ from timetabler_core import (
     Course,
     Room,
     TimetableInstance,
-    solve_backtracking,
-    simulated_annealing_kempe,
+    branch_and_price_slots,
     check_move_conflict,
+    column_generation_lp,
+    evaluate_robustness_and_fairness,
     local_reschedule,
+    simulated_annealing_kempe,
+    simulated_annealing_robust_fair,
+    solve_backtracking,
 )
-from ..schemas import SolveRequest, ConflictCheckRequest, RescheduleRequest
+from ..schemas import (
+    BoundsRequest,
+    ConflictCheckRequest,
+    RescheduleRequest,
+    RobustSolveRequest,
+    SolveRequest,
+)
 from ..services.ical_export import export_to_ical
 
 router = APIRouter()
@@ -29,15 +39,21 @@ router = APIRouter()
 _CURRENT_INSTANCE: TimetableInstance | None = None
 
 
+def _build_instance(
+    courses: list[Any], rooms: list[Any], num_slots: int, slots_per_day: int
+) -> TimetableInstance:
+    return TimetableInstance(
+        courses=[Course(c.id, c.lecturer, c.size, tuple(c.groups)) for c in courses],
+        rooms=[Room(r.id, r.capacity) for r in rooms],
+        num_slots=num_slots,
+        slots_per_day=slots_per_day,
+    )
+
+
 @router.post("/solve")
 def solve_schedule(req: SolveRequest):
     global _CURRENT_INSTANCE
-    inst = TimetableInstance(
-        courses=[Course(c.id, c.lecturer, c.size, tuple(c.groups)) for c in req.courses],
-        rooms=[Room(r.id, r.capacity) for r in req.rooms],
-        num_slots=req.num_slots,
-        slots_per_day=req.slots_per_day,
-    )
+    inst = _build_instance(req.courses, req.rooms, req.num_slots, req.slots_per_day)
     errors = inst.validate()
     if errors:
         raise HTTPException(status_code=400, detail={"validation_errors": errors})
@@ -47,25 +63,74 @@ def solve_schedule(req: SolveRequest):
         raise HTTPException(status_code=422, detail="Không tìm thấy lịch khả thi thỏa ràng buộc cứng.")
 
     opt_sched, penalty = simulated_annealing_kempe(inst, init_sched, max_iter=req.sa_iterations)
+    metrics = evaluate_robustness_and_fairness(inst, opt_sched)
     _CURRENT_INSTANCE = inst
-    return {"schedule": opt_sched, "soft_penalty": penalty}
+    return {"schedule": opt_sched, "soft_penalty": penalty, "metrics": metrics}
+
+
+@router.post("/solve-robust")
+def solve_robust_schedule(req: RobustSolveRequest):
+    global _CURRENT_INSTANCE
+    inst = _build_instance(req.courses, req.rooms, req.num_slots, req.slots_per_day)
+    errors = inst.validate()
+    if errors:
+        raise HTTPException(status_code=400, detail={"validation_errors": errors})
+
+    init_sched = solve_backtracking(inst, time_limit=30.0)
+    if init_sched is None:
+        raise HTTPException(status_code=422, detail="Không tìm thấy lịch khả thi thỏa ràng buộc cứng.")
+
+    opt_sched, metrics = simulated_annealing_robust_fair(
+        inst,
+        init_sched,
+        max_iter=req.sa_iterations,
+        w_soft=req.w_soft,
+        w_fair=req.w_fair,
+        w_robust=req.w_robust,
+        default_prob=req.default_busy_prob,
+    )
+    cg_res = column_generation_lp(inst, max_iters=25, time_limit=2.0)
+    _CURRENT_INSTANCE = inst
+    return {
+        "schedule": opt_sched,
+        "soft_penalty": metrics["total_soft_penalty"],
+        "metrics": metrics,
+        "cg_lp_bound": cg_res["lp_value"],
+        "num_columns": cg_res["num_columns"],
+    }
+
+
+@router.post("/bounds")
+def compute_bounds(req: BoundsRequest):
+    inst = _build_instance(req.courses, req.rooms, req.num_slots, req.slots_per_day)
+    return branch_and_price_slots(inst, max_nodes=15, time_limit=4.0)
 
 
 @router.post("/check-conflict")
 def check_conflict(req: ConflictCheckRequest):
-    if _CURRENT_INSTANCE is None:
+    inst = (
+        _build_instance(req.courses, req.rooms, req.num_slots, req.slots_per_day)
+        if req.courses is not None and req.rooms is not None
+        else _CURRENT_INSTANCE
+    )
+    if inst is None:
         raise HTTPException(status_code=400, detail="Chưa có dữ liệu lịch hiện hành.")
     errors = check_move_conflict(
-        _CURRENT_INSTANCE, req.schedule, req.course_id, req.target_slot, req.target_room
+        inst, req.schedule, req.course_id, req.target_slot, req.target_room
     )
     return {"valid": len(errors) == 0, "errors": errors}
 
 
 @router.post("/reschedule")
 def reschedule_lecturer(req: RescheduleRequest):
-    if _CURRENT_INSTANCE is None:
+    inst = (
+        _build_instance(req.courses, req.rooms, req.num_slots, req.slots_per_day)
+        if req.courses is not None and req.rooms is not None
+        else _CURRENT_INSTANCE
+    )
+    if inst is None:
         raise HTTPException(status_code=400, detail="Chưa có dữ liệu lịch hiện hành.")
-    res = local_reschedule(_CURRENT_INSTANCE, req.schedule, req.lecturer_id, req.busy_slot)
+    res = local_reschedule(inst, req.schedule, req.lecturer_id, req.busy_slot)
     if res is None:
         raise HTTPException(status_code=422, detail="Không thể xếp lại cục bộ chỉ với 1 bước dịch chuyển.")
     new_sched, changed = res

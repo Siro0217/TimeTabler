@@ -1,4 +1,6 @@
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? "http://localhost:8000" : "");
 
 export type ScheduleMap = Record<string, [number, string]>;
 
@@ -15,9 +17,24 @@ export interface RoomIn {
   capacity: number;
 }
 
+export interface ExtensionMetrics {
+  total_soft_penalty: number;
+  max_lecturer_penalty: number;
+  min_lecturer_penalty: number;
+  penalty_spread: number;
+  penalty_std: number;
+  expected_disruption: number;
+  fragile_courses: number;
+  jain_fairness: number;
+  composite_objective?: number;
+}
+
 export interface SolveResponse {
   schedule: ScheduleMap;
   soft_penalty: number;
+  metrics?: ExtensionMetrics;
+  cg_lp_bound?: number;
+  num_columns?: number;
 }
 
 export async function solveSchedule(payload: {
@@ -39,16 +56,48 @@ export async function solveSchedule(payload: {
   return res.json();
 }
 
+export async function solveRobustSchedule(payload: {
+  courses: CourseIn[];
+  rooms: RoomIn[];
+  num_slots: number;
+  slots_per_day: number;
+  sa_iterations: number;
+}): Promise<SolveResponse> {
+  const res = await fetch(`${API_URL}/api/schedule/solve-robust`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail));
+  }
+  return res.json();
+}
+
 export async function checkMoveConflict(
   schedule: ScheduleMap,
   course_id: string,
   target_slot: number,
-  target_room: string
+  target_room: string,
+  courses?: CourseIn[],
+  rooms?: RoomIn[],
+  num_slots: number = 36,
+  slots_per_day: number = 6
 ): Promise<{ valid: boolean; errors: string[] }> {
   const res = await fetch(`${API_URL}/api/schedule/check-conflict`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ schedule, course_id, target_slot, target_room }),
+    body: JSON.stringify({
+      schedule,
+      course_id,
+      target_slot,
+      target_room,
+      courses,
+      rooms,
+      num_slots,
+      slots_per_day,
+    }),
   });
   return res.json();
 }
@@ -56,12 +105,24 @@ export async function checkMoveConflict(
 export async function rescheduleLecturer(
   schedule: ScheduleMap,
   lecturer_id: string,
-  busy_slot: number
+  busy_slot: number,
+  courses?: CourseIn[],
+  rooms?: RoomIn[],
+  num_slots: number = 36,
+  slots_per_day: number = 6
 ): Promise<{ schedule: ScheduleMap; changed_courses: string[] }> {
   const res = await fetch(`${API_URL}/api/schedule/reschedule`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ schedule, lecturer_id, busy_slot }),
+    body: JSON.stringify({
+      schedule,
+      lecturer_id,
+      busy_slot,
+      courses,
+      rooms,
+      num_slots,
+      slots_per_day,
+    }),
   });
   if (!res.ok) {
     const err = await res.json();
