@@ -1,0 +1,79 @@
+{
+  "seed": 2026,
+  "instance": {
+    "n_courses": 368,
+    "n_rooms": 55,
+    "num_slots": 42,
+    "slots_per_day": 7,
+    "n_lecturers": 116,
+    "n_groups": 60,
+    "n_edges": 2408,
+    "max_degree": 28,
+    "delta_plus_1": 29,
+    "log10_search_space": 1237.81,
+    "validation_errors": [],
+    "clique_lb": 14,
+    "wp_colors": 14,
+    "dsatur_colors": 14
+  },
+  "backtracking": {
+    "feasible": true,
+    "time_s": 0.0169,
+    "hard_violations": 0,
+    "init_soft_penalty": 308,
+    "init_last_period_obj": 68
+  },
+  "simulated_annealing": {
+    "max_iter": 20000,
+    "runs": [
+      {
+        "seed": 42,
+        "penalty": 0,
+        "last_period_obj": 0,
+        "time_s": 0.3022,
+        "hard_violations": 0
+      },
+      {
+        "seed": 123,
+        "penalty": 0,
+        "last_period_obj": 0,
+        "time_s": 0.3069,
+        "hard_violations": 0
+      },
+      {
+        "seed": 2026,
+        "penalty": 0,
+        "last_period_obj": 0,
+        "time_s": 0.2952,
+        "hard_violations": 0
+      }
+    ],
+    "penalty_mean": 0,
+    "penalty_std": 0.0,
+    "time_mean_s": 0.3014,
+    "best_last_period_obj": 0
+  },
+  "reschedule_f4": {
+    "n_events": 20,
+    "n_success": 20,
+    "success_rate": 1.0,
+    "time_mean_ms": 0.0413,
+    "time_max_ms": 0.0592,
+    "changed_mean": 6.3,
+    "changed_max": 15
+  },
+  "conflict_check_n4": {
+    "n_checks": 1000,
+    "time_mean_ms": 0.015978,
+    "time_max_ms": 0.1535
+  },
+  "cpsat": {
+    "time_limit_sec": 60,
+    "status": "OPTIMAL",
+    "UB": 0.0,
+    "LB": 0.0,
+    "gap": 0.0,
+    "solver_wall_time_s": 23.7455,
+    "total_time_s": 27.8086
+  }
+}
