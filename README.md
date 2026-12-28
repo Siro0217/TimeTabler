@@ -15,9 +15,12 @@
 * **F2 — Xếp lịch tự động:**
   * Giải bài toán xếp lịch thỏa mãn **100% ràng buộc cứng** (không trùng giảng viên, không trùng nhóm sinh viên, không trùng phòng, đảm bảo sức chứa $n_\ell \le \text{cap}(p_\ell)$) và cực tiểu hóa hàm phạt mềm (tránh dạy quá 3 ca liên tiếp, hạn chế ca tối, đáp ứng nguyện vọng giảng viên).
 
-* **F3 — Trực quan hóa & Lọc thời khóa biểu:**
-  * Hiển thị dạng lưới tuần chuẩn **42 ca** (Thứ 2 – Thứ 7 $\times$ 7 ca/ngày, phân biệt rõ Ca tối và phòng Online).
-  * Bộ lọc xem lịch theo Toàn trường, Giảng viên, Phòng học hoặc Nhóm sinh viên; hỗ trợ nút **Xóa TKB** để làm mới nhanh.
+* **F3 — Trực quan hóa, Khung giờ chuẩn ĐH (GMT+7) & Phân quyền cổng thông tin:**
+  * Hiển thị dạng lưới tuần chuẩn đại học kèm **mốc giờ chi tiết và múi giờ `GMT+7 (Asia/Ho_Chi_Minh)`** (`Ca 1: 07:00–08:50` … `Ca 6: 17:00–18:50`, tiết & buổi).
+  * Hai bộ chọn **`Giảng viên`** và **`Sinh viên`** riêng biệt (cạnh chế độ **Phòng Đào tạo**), tự động phân bổ quyền chức năng:
+    * **Phòng Đào tạo:** toàn quyền F1–F5, mở rộng & kéo–thả mọi lớp.
+    * **Giảng viên:** xem lịch dạy cá nhân, báo bận F4 chính chủ, kéo–thả đề xuất đổi lớp phụ trách, xuất lịch dạy cá nhân (khóa F1, F2, Xóa TKB và báo bận thay GV khác).
+    * **Sinh viên:** chế độ chỉ đọc (`read-only`), tra cứu TKB theo lớp/phòng/GV, xem bảng học phần và xuất lịch học cá nhân (khóa sửa lịch, F1, F2, F4).
 
 * **F4 — Xếp lại cục bộ khi có biến động:**
   * Cho phép báo bận theo **Giảng viên + Thứ + Ca** và tự động điều chỉnh lịch cục bộ mà không phá vỡ các ràng buộc cứng.

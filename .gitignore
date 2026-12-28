@@ -72,3 +72,4 @@ results/*.png
 *.swo
 .DS_Store
 Thumbs.db
+.vercel
